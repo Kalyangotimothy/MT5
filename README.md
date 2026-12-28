@@ -35,8 +35,15 @@ npm run typecheck
 
 | Path | What it holds |
 | --- | --- |
-| `src/engine` | The market, account rules, indicators and number formats, with no React |
+| `packages/engine` | The market, account rules, indicators and number formats, with no React, and their tests |
 | `src/state` | The app's state, the one-second tick, and saving |
 | `src/screens` | One file per page |
 | `src/ui` | The chart, icons and shared parts |
-| `__tests__` | Engine tests and a run through the whole app |
+| `__tests__` | A run through the whole app, and saved accounts |
+
+## The engine
+
+`packages/engine` is a separate package so that a server can use the same trading rules as the app. Two things to know before changing it:
+
+- **Amounts are whole numbers:** prices in points (the last decimal place), volumes in hundredths of a lot, and money in cents. Only `format.ts` turns them into decimals.
+- **Every change is an event:** each action returns the new account and the events that led to it. `applyEvent` is the only place an open account changes, so saving the events is enough to rebuild it.

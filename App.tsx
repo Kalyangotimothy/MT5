@@ -1,11 +1,9 @@
+import { MAX_VOLUME, MIN_VOLUME, SYMBOLS, type Timeframe } from '@practice-terminal/engine';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MAX_VOLUME, MIN_VOLUME } from './src/engine/account';
-import { SYMBOLS } from './src/engine/instruments';
-import type { Timeframe } from './src/engine/market';
 import { Chart } from './src/screens/Chart';
 import { History } from './src/screens/History';
 import { Order } from './src/screens/Order';
@@ -46,7 +44,7 @@ function TerminalApp({ saved }: { saved: Saved | null }) {
   const [notice, setNotice] = useState({ text: '' });
   const [symbol, setSymbol] = useState(SYMBOLS[0]);
   const [timeframe, setTimeframe] = useState<Timeframe>('H1');
-  const [volume, setVolume] = useState(0.1);
+  const [volume, setVolume] = useState(10);
 
   const notify = useCallback((text: string) => setNotice({ text }), []);
   useEffect(() => {
@@ -93,8 +91,7 @@ function TerminalApp({ saved }: { saved: Saved | null }) {
     symbol,
     setSymbol,
     volume,
-    changeVolume: (by) =>
-      setVolume((v) => Math.min(MAX_VOLUME, Math.max(MIN_VOLUME, Math.round((v + by) * 100) / 100))),
+    changeVolume: (by) => setVolume((v) => Math.min(MAX_VOLUME, Math.max(MIN_VOLUME, v + by))),
     openChart: (s) => {
       setSymbol(s);
       go('Chart');

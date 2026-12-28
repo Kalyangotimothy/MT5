@@ -1,9 +1,15 @@
+import {
+  askOf,
+  formatClock,
+  formatPrice,
+  instrument,
+  splitPrice,
+  type SymbolMarket,
+  SYMBOLS,
+} from '@practice-terminal/engine';
 import { memo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { formatClock, formatPrice, splitPrice } from '../engine/format';
-import { instrument, pointSize, SYMBOLS } from '../engine/instruments';
-import { askOf, type SymbolMarket } from '../engine/market';
 import { Empty } from '../ui/parts';
 import { colors, signColor, text } from '../ui/theme';
 import type { ScreenProps } from './types';
@@ -26,7 +32,7 @@ const QuoteRow = memo(function QuoteRow({ symbol, quote, onPress }: RowProps) {
   const today = candles.D1[candles.D1.length - 1];
   const change = bid - today.o;
   const sign = change < 0 ? '−' : '+';
-  const points = Math.abs(Math.round(change / pointSize(symbol)));
+  const points = Math.abs(change);
   const percent = Math.abs((change / today.o) * 100).toFixed(2);
   const color = direction > 0 ? colors.up : colors.down;
   const ask = askOf(symbol, bid);

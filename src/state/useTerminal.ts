@@ -1,8 +1,7 @@
+import { normal, SYMBOLS } from '@practice-terminal/engine';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { SYMBOLS } from '../engine/instruments';
-import { normal } from '../engine/market';
 import { load, save } from './storage';
 import { reduce, startTerminal, type Action, type Saved, type Terminal } from './terminal';
 

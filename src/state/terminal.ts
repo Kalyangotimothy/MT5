@@ -1,16 +1,19 @@
 import {
+  type Account,
   applyPrices,
   cancelPending,
   closePosition,
   createAccount,
-  openAtMarket,
-  placePending,
-  type Account,
+  createMarket,
+  type Market,
   type MarketRequest,
+  openAtMarket,
   type PendingRequest,
+  placePending,
+  type Random,
   type Result,
-} from '../engine/account';
-import { createMarket, tickMarket, type Market, type Random } from '../engine/market';
+  tickMarket,
+} from '@practice-terminal/engine';
 
 export type ChartSettings = { movingAverage: boolean; rsi: boolean; oneTap: boolean };
 
@@ -23,10 +26,11 @@ export type Terminal = {
 };
 
 /** What is kept on the phone between launches. */
-export type Saved = { version: 1; prices: Record<string, number>; account: Account; chart: ChartSettings };
+export type Saved = { version: 2; prices: Record<string, number>; account: Account; chart: ChartSettings };
 
-export const START_BALANCES = [1000, 10000, 100000];
-const DEFAULT_BALANCE = 10000;
+/** In cents. */
+export const START_BALANCES = [1_000_00, 10_000_00, 100_000_00];
+const DEFAULT_BALANCE = 10_000_00;
 const DEFAULT_CHART: ChartSettings = { movingAverage: true, rsi: true, oneTap: true };
 
 export type Action =
@@ -47,7 +51,7 @@ export function startTerminal(saved: Saved | null, now: number, random: Random):
   };
 }
 
-function finish(state: Terminal, { account, error, message }: Result): Terminal {
+function finish(state: Terminal, { account, error, message }: Pick<Result, 'account' | 'error' | 'message'>): Terminal {
   return { ...state, account, outcome: { id: state.outcome.id + 1, error, message } };
 }
 
@@ -56,7 +60,7 @@ export function reduce(state: Terminal, action: Action): Terminal {
   switch (action.type) {
     case 'tick': {
       const next = tickMarket(market, action.now, action.shocks, action.elapsedMs);
-      return { ...state, market: next, account: applyPrices(account, next, action.now) };
+      return { ...state, market: next, account: applyPrices(account, next, action.now).account };
     }
     case 'open':
       return finish(state, openAtMarket(account, market, action.request, action.now));

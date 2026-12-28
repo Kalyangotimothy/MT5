@@ -1,5 +1,5 @@
-import { SYMBOLS } from '../src/engine/instruments';
-import { BARS_KEPT, createMarket, setPrice, tickMarket, TIMEFRAME_MS, TIMEFRAMES } from '../src/engine/market';
+import { SYMBOLS } from '../src/instruments';
+import { BARS_KEPT, createMarket, setPrice, tickMarket, TIMEFRAME_MS, TIMEFRAMES } from '../src/market';
 
 const NOW = Date.UTC(2026, 0, 15, 13, 37, 20);
 
@@ -21,6 +21,7 @@ test('every timeframe has a full, gapless history that ends at the current price
       bars.forEach((b, i) => {
         expect(b.h).toBeGreaterThanOrEqual(Math.max(b.o, b.c));
         expect(b.l).toBeLessThanOrEqual(Math.min(b.o, b.c));
+        expect([b.o, b.h, b.l, b.c].every(Number.isInteger)).toBe(true);
         if (i > 0) expect(b.t - bars[i - 1].t).toBe(TIMEFRAME_MS[frame]);
       });
     }
@@ -37,19 +38,19 @@ test('timeframes agree with each other', () => {
 });
 
 test('saved prices carry on', () => {
-  expect(createMarket(NOW, seeded(), { EURUSD: 1.2 }).EURUSD.bid).toBe(1.2);
+  expect(createMarket(NOW, seeded(), { EURUSD: 120000 }).EURUSD.bid).toBe(120000);
 });
 
 test('a price updates the current bar and then starts the next one', () => {
   const start = createMarket(NOW, seeded());
-  const same = setPrice(start, 'EURUSD', 1.2, NOW + 1000);
+  const same = setPrice(start, 'EURUSD', 120000, NOW + 1000);
   expect(same.EURUSD.candles.M1).toHaveLength(BARS_KEPT);
-  expect(same.EURUSD.candles.M1.at(-1)).toMatchObject({ h: 1.2, c: 1.2 });
+  expect(same.EURUSD.candles.M1.at(-1)).toMatchObject({ h: 120000, c: 120000 });
   expect(same.EURUSD.direction).toBe(1);
 
-  const next = setPrice(same, 'EURUSD', 1.1, NOW + 60_000);
+  const next = setPrice(same, 'EURUSD', 110000, NOW + 60_000);
   expect(next.EURUSD.candles.M1).toHaveLength(BARS_KEPT);
-  expect(next.EURUSD.candles.M1.at(-1)).toMatchObject({ o: 1.2, h: 1.2, l: 1.1, c: 1.1 });
+  expect(next.EURUSD.candles.M1.at(-1)).toMatchObject({ o: 120000, h: 120000, l: 110000, c: 110000 });
   expect(next.EURUSD.candles.H1.at(-1)?.t).toBe(start.EURUSD.candles.H1.at(-1)?.t);
   expect(next.EURUSD.direction).toBe(-1);
 });

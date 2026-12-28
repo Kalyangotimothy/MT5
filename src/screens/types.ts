@@ -8,7 +8,7 @@ export type ScreenProps = {
   dispatch: (action: Action) => void;
   symbol: string;
   setSymbol: (symbol: string) => void;
-  /** Lots for the next order, shared by the chart and the order page. */
+  /** Hundredths of a lot for the next order, shared by the chart and the order page. */
   volume: number;
   changeVolume: (by: number) => void;
   openChart: (symbol: string) => void;

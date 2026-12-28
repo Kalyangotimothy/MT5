@@ -1,10 +1,16 @@
+import {
+  formatPrice,
+  formatVolume,
+  instrument,
+  openingPrice,
+  type Side,
+  SYMBOLS,
+  type Timeframe,
+  TIMEFRAMES,
+} from '@practice-terminal/engine';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { openingPrice, type Side } from '../engine/account';
-import { formatPrice, formatVolume } from '../engine/format';
-import { instrument, SYMBOLS } from '../engine/instruments';
-import { TIMEFRAMES, type Timeframe } from '../engine/market';
 import { CandleChart } from '../ui/CandleChart';
 import { IconButton } from '../ui/parts';
 import { colors } from '../ui/theme';
@@ -95,11 +101,11 @@ export function Chart(props: Props) {
             <Text style={styles.sideName}>SELL</Text>
             <Text style={styles.sidePrice} numberOfLines={1} adjustsFontSizeToFit>{formatPrice(symbol, bid)}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Less volume" onPress={() => changeVolume(-0.01)} style={styles.volumeButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Less volume" onPress={() => changeVolume(-1)} style={styles.volumeButton}>
             <Text style={styles.volumeSign}>−</Text>
           </Pressable>
           <Text style={styles.volume}>{formatVolume(volume)}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="More volume" onPress={() => changeVolume(0.01)} style={styles.volumeButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel="More volume" onPress={() => changeVolume(1)} style={styles.volumeButton}>
             <Text style={styles.volumeSign}>+</Text>
           </Pressable>
           <Pressable

@@ -1,8 +1,14 @@
+import {
+  closingPrice,
+  formatMoney,
+  formatPrice,
+  formatVolume,
+  profitOf,
+  summarize,
+} from '@practice-terminal/engine';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { closingPrice, profitOf, summarize } from '../engine/account';
-import { formatMoney, formatPrice, formatVolume } from '../engine/format';
 import { Button, Empty, IconButton, SummaryRow } from '../ui/parts';
 import { colors, signColor, text } from '../ui/theme';
 import type { ScreenProps } from './types';
@@ -31,7 +37,7 @@ export function Trade({ terminal, dispatch, openChart, openOrder }: ScreenProps)
           <SummaryRow name="Equity" value={formatMoney(s.equity)} />
           <SummaryRow name="Margin" value={formatMoney(s.margin)} />
           <SummaryRow name="Free margin" value={formatMoney(s.freeMargin)} />
-          <SummaryRow name="Margin level (%)" value={s.marginLevel === null ? '–' : formatMoney(s.marginLevel)} />
+          <SummaryRow name="Margin level (%)" value={s.marginLevel === null ? '–' : formatMoney(s.marginLevel * 100)} />
         </View>
 
         <Text accessibilityRole="header" style={styles.section}>
