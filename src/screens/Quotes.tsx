@@ -10,7 +10,7 @@ import {
 import { memo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Empty } from '../ui/parts';
+import { Empty, ServerStatus } from '../ui/parts';
 import { colors, signColor, text } from '../ui/theme';
 import type { ScreenProps } from './types';
 
@@ -25,8 +25,8 @@ function BigPrice({ symbol, value, color }: { symbol: string; value: number; col
   );
 }
 
-type RowProps = { symbol: string; quote: SymbolMarket; onPress: (symbol: string) => void };
-const QuoteRow = memo(function QuoteRow({ symbol, quote, onPress }: RowProps) {
+type RowProps = { symbol: string; quote: SymbolMarket; stale: boolean; onPress: (symbol: string) => void };
+const QuoteRow = memo(function QuoteRow({ symbol, quote, stale, onPress }: RowProps) {
   const { bid, direction, updatedAt, candles } = quote;
   const { spread } = instrument(symbol);
   const today = candles.D1[candles.D1.length - 1];
@@ -34,7 +34,7 @@ const QuoteRow = memo(function QuoteRow({ symbol, quote, onPress }: RowProps) {
   const sign = change < 0 ? '−' : '+';
   const points = Math.abs(change);
   const percent = Math.abs((change / today.o) * 100).toFixed(2);
-  const color = direction > 0 ? colors.up : colors.down;
+  const color = stale ? colors.muted : direction > 0 ? colors.up : colors.down;
   const ask = askOf(symbol, bid);
   return (
     <Pressable
@@ -44,7 +44,7 @@ const QuoteRow = memo(function QuoteRow({ symbol, quote, onPress }: RowProps) {
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View style={styles.names}>
-        <Text style={[text.small, { color: signColor(change) }]} numberOfLines={1}>{`${sign}${points}  ${sign}${percent}%`}</Text>
+        <Text style={[text.small, { color: stale ? colors.muted : signColor(change) }]} numberOfLines={1}>{`${sign}${points}  ${sign}${percent}%`}</Text>
         <Text style={styles.symbol}>{symbol}</Text>
         <Text style={text.small} numberOfLines={1}>{`${formatClock(updatedAt)} · ${spread}`}</Text>
       </View>
@@ -60,7 +60,7 @@ const QuoteRow = memo(function QuoteRow({ symbol, quote, onPress }: RowProps) {
   );
 });
 
-export function Quotes({ terminal, showSheet, openChart, openOrder }: ScreenProps) {
+export function Quotes({ shown: market, server, showSheet, openChart, openOrder }: ScreenProps) {
   const [query, setQuery] = useState('');
   const wanted = query.trim().toLowerCase();
   const shown = SYMBOLS.filter((s) => `${s} ${instrument(s).name}`.toLowerCase().includes(wanted));
@@ -87,13 +87,16 @@ export function Quotes({ terminal, showSheet, openChart, openOrder }: ScreenProp
         autoCorrect={false}
         style={styles.search}
       />
+      <ServerStatus server={server} />
       <FlatList
-        data={shown}
-        extraData={terminal.market}
+        data={market ? shown : []}
+        extraData={market}
         keyExtractor={(s) => s}
         keyboardShouldPersistTaps="handled"
-        renderItem={({ item }) => <QuoteRow symbol={item} quote={terminal.market[item]} onPress={choose} />}
-        ListEmptyComponent={<Empty>No symbols match that search.</Empty>}
+        renderItem={({ item }) => (
+          <QuoteRow symbol={item} quote={market![item]} stale={server?.status === 'offline'} onPress={choose} />
+        )}
+        ListEmptyComponent={market ? <Empty>No symbols match that search.</Empty> : undefined}
       />
     </View>
   );

@@ -11,7 +11,8 @@ import { Quotes } from './src/screens/Quotes';
 import { Settings, type SettingsPage } from './src/screens/Settings';
 import { Trade } from './src/screens/Trade';
 import type { ScreenProps, SheetContent } from './src/screens/types';
-import type { Saved } from './src/state/terminal';
+import { useServerMarket } from './src/state/serverMarket';
+import { PAUSED, type Saved } from './src/state/terminal';
 import { useSaved, useTerminal } from './src/state/useTerminal';
 import { Icon, type IconName } from './src/ui/Icon';
 import { PracticeBanner, Sheet } from './src/ui/parts';
@@ -45,6 +46,9 @@ function TerminalApp({ saved }: { saved: Saved | null }) {
   const [symbol, setSymbol] = useState(SYMBOLS[0]);
   const [timeframe, setTimeframe] = useState<Timeframe>('H1');
   const [volume, setVolume] = useState(10);
+
+  const watching = terminal.server.on;
+  const serverMarket = useServerMarket(watching ? terminal.server.address : null, symbol, timeframe);
 
   const notify = useCallback((text: string) => setNotice({ text }), []);
   useEffect(() => {
@@ -87,6 +91,8 @@ function TerminalApp({ saved }: { saved: Saved | null }) {
 
   const props: ScreenProps = {
     terminal,
+    shown: watching ? serverMarket.market : terminal.market,
+    server: watching ? serverMarket : null,
     dispatch,
     symbol,
     setSymbol,
@@ -99,7 +105,8 @@ function TerminalApp({ saved }: { saved: Saved | null }) {
     openOrder: (s) => {
       if (s) setSymbol(s);
       setSheet(null);
-      setOrdering(true);
+      if (watching) notify(PAUSED);
+      else setOrdering(true);
     },
     showSheet: setSheet,
     notify,

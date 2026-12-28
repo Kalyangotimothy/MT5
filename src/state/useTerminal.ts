@@ -1,4 +1,4 @@
-import { normal, SYMBOLS } from '@practice-terminal/engine';
+import { drawShocks } from '@practice-terminal/engine';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -30,8 +30,7 @@ export function useTerminal(saved: Saved | null): [Terminal, (action: Action) =>
     const start = () => {
       clearInterval(timer);
       timer = setInterval(() => {
-        const shocks = SYMBOLS.map(() => (Math.random() < 0.3 ? 0 : normal(Math.random)));
-        dispatch({ type: 'tick', now: Date.now(), shocks, elapsedMs: TICK_MS });
+        dispatch({ type: 'tick', now: Date.now(), shocks: drawShocks(Math.random), elapsedMs: TICK_MS });
       }, TICK_MS);
     };
     start();
@@ -49,7 +48,7 @@ export function useTerminal(saved: Saved | null): [Terminal, (action: Action) =>
   // Trades and settings are saved at once, prices every few seconds.
   useEffect(() => {
     void save(latest.current);
-  }, [state.account, state.chart]);
+  }, [state.account, state.chart, state.server]);
   useEffect(() => {
     const timer = setInterval(() => void save(latest.current), SAVE_PRICES_MS);
     return () => clearInterval(timer);

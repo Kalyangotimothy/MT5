@@ -6,7 +6,7 @@ import type { Saved, Terminal } from './terminal';
 const KEY = 'practice-terminal';
 
 export function toSaved(state: Terminal): Saved {
-  return { version: 2, prices: pricesOf(state.market), account: state.account, chart: state.chart };
+  return { version: 2, prices: pricesOf(state.market), account: state.account, chart: state.chart, server: state.server };
 }
 
 /** Version 1 kept decimals. Version 2 keeps points, hundredths of a lot and cents. */

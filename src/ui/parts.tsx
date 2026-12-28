@@ -1,7 +1,9 @@
+import { formatClock } from '@practice-terminal/engine';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { ServerMarket } from '../state/serverMarket';
 import { Icon, type IconName } from './Icon';
 import { colors, text } from './theme';
 
@@ -62,6 +64,18 @@ export function PageHeader({ title, onBack }: { title: string; onBack: () => voi
       </Text>
       <View style={styles.headerSpace} />
     </View>
+  );
+}
+
+/** Says where the prices on the page come from while the app watches a server. */
+export function ServerStatus({ server }: { server: ServerMarket | null }) {
+  if (!server) return null;
+  const { status, market, updatedAt } = server;
+  const offline = market ? `Offline since ${formatClock(updatedAt)}. Trying again.` : "Can't reach the price server. Trying again.";
+  return (
+    <Text accessibilityLiveRegion="polite" style={[styles.status, status === 'offline' && styles.statusOffline]}>
+      {status === 'live' ? 'Invented prices from the server' : status === 'connecting' ? 'Connecting to the price server' : offline}
+    </Text>
   );
 }
 
@@ -130,6 +144,8 @@ const styles = StyleSheet.create({
   headerTitle: { flex: 1 },
   headerSpace: { width: 44 },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  status: { paddingVertical: 7, paddingHorizontal: 16, fontSize: 13, color: colors.muted, backgroundColor: colors.sunken },
+  statusOffline: { color: colors.down, fontWeight: '600' },
   empty: { padding: 20, fontSize: 15, lineHeight: 21, color: colors.muted },
   sheetArea: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end', padding: 12, paddingBottom: 28, gap: 8 },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(20, 24, 31, 0.45)' },
