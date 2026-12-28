@@ -1,10 +1,15 @@
+import {
+  type Candle,
+  formatAxis,
+  formatDateTime,
+  formatPrice,
+  movingAverage,
+  rsi,
+} from '@practice-terminal/engine';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { formatAxis, formatDateTime, formatPrice } from '../engine/format';
-import { movingAverage, rsi } from '../engine/indicators';
-import type { Candle } from '../engine/market';
 import { colors } from './theme';
 
 const SCALE_WIDTH = 64;
@@ -67,11 +72,13 @@ function Plot(props: PlotProps) {
     const shown = candles.slice(first);
     const average = movingAverage(closes, MA_PERIOD).slice(first);
     const strength = rsi(closes, RSI_PERIOD).slice(first);
-    const high = Math.max(...shown.map((c) => c.h));
-    const low = Math.min(...shown.map((c) => c.l));
+    // The average can lie outside the shown candles, because it also covers earlier ones.
+    const line = showAverage ? average.filter((v) => v !== null) : [];
+    const high = Math.max(...shown.map((c) => c.h), ...line);
+    const low = Math.min(...shown.map((c) => c.l), ...line);
     const pad = (high - low || high * 0.001) * 0.08;
     return { shown, average, strength, top: high + pad, span: high - low + 2 * pad || 2 * pad };
-  }, [candles, first]);
+  }, [candles, first, showAverage]);
 
   const { shown, top, span } = view;
   const yOf = (price: number) => ((top - price) / span) * priceHeight;

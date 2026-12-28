@@ -2,7 +2,11 @@
   "name": "practice-terminal",
   "version": "0.1.0",
   "main": "index.ts",
+  "workspaces": [
+    "packages/*"
+  ],
   "dependencies": {
+    "@practice-terminal/engine": "0.1.0",
     "@expo/metro-runtime": "~58.0.19",
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.1.5",
@@ -34,6 +38,10 @@
   },
   "private": true,
   "jest": {
-    "preset": "jest-expo"
+    "preset": "jest-expo",
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/server/"
+    ]
   }
 }

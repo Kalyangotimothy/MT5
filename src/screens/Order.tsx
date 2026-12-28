@@ -1,9 +1,17 @@
+import {
+  formatPrice,
+  formatVolume,
+  instrument,
+  openingPrice,
+  parsePrice,
+  PENDING_TYPES,
+  type PendingType,
+  type Side,
+  SYMBOLS,
+} from '@practice-terminal/engine';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { openingPrice, PENDING_TYPES, type PendingType, type Side } from '../engine/account';
-import { formatPrice, formatVolume, parsePrice } from '../engine/format';
-import { instrument, pointSize, SYMBOLS } from '../engine/instruments';
 import { Icon } from '../ui/Icon';
 import { Button, IconButton } from '../ui/parts';
 import { colors, text } from '../ui/theme';
@@ -11,7 +19,8 @@ import type { ScreenProps } from './types';
 
 type Field = 'price' | 'sl' | 'tp' | 'deviation';
 const EMPTY: Record<Field, string> = { price: '', sl: '', tp: '', deviation: '10' };
-const VOLUME_STEPS = [-0.1, -0.01, 0.01, 0.1];
+/** In hundredths of a lot. */
+const VOLUME_STEPS = [-10, -1, 1, 10];
 /** Points added or removed by one press of a price stepper. */
 const PRICE_STEP = 10;
 
@@ -42,14 +51,14 @@ export function Order(props: Props) {
   };
   const step = (field: Field, by: 1 | -1) => {
     if (field === 'deviation') return change(field, String(Math.max(0, (parseInt(fields.deviation, 10) || 0) + by)));
-    const now = parsePrice(fields[field]);
+    const now = parsePrice(symbol, fields[field]);
     const from = now && now > 0 ? now : bid;
-    change(field, formatPrice(symbol, Math.max(pointSize(symbol), from + by * PRICE_STEP * pointSize(symbol))));
+    change(field, formatPrice(symbol, Math.max(1, from + by * PRICE_STEP)));
   };
 
   const levels = () => {
-    const sl = parsePrice(fields.sl);
-    const tp = parsePrice(fields.tp);
+    const sl = parsePrice(symbol, fields.sl);
+    const tp = parsePrice(symbol, fields.tp);
     if (Number.isNaN(sl) || Number.isNaN(tp)) {
       setError('S/L and T/P must be numbers.');
       return null;
@@ -72,7 +81,7 @@ export function Order(props: Props) {
   const place = () => {
     const set = levels();
     if (!set || type === 'Market') return;
-    dispatch({ type: 'place', now: Date.now(), request: { symbol, type, volume, price: parsePrice(fields.price) ?? 0, ...set } });
+    dispatch({ type: 'place', now: Date.now(), request: { symbol, type, volume, price: parsePrice(symbol, fields.price) ?? 0, ...set } });
   };
 
   const chooseSymbol = () =>
@@ -186,7 +195,7 @@ export function Order(props: Props) {
 }
 
 function VolumeStep({ by, onPress }: { by: number; onPress: (by: number) => void }) {
-  const label = `${by < 0 ? '−' : '+'}${Math.abs(by)}`;
+  const label = `${by < 0 ? '−' : '+'}${Math.abs(by) / 100}`;
   return (
     <Pressable
       accessibilityRole="button"

@@ -1,6 +1,6 @@
-import { instrument, pointSize, roundPrice, SYMBOLS } from './instruments';
+import { instrument, SYMBOLS } from './instruments';
 
-/** A simulated market. Every price in here is invented on the device; nothing is downloaded. */
+/** A simulated market. Every price in here is invented by this code; nothing is downloaded. */
 
 export const TIMEFRAMES = ['M1', 'M5', 'M15', 'H1', 'H4', 'D1'] as const;
 export type Timeframe = (typeof TIMEFRAMES)[number];
@@ -18,6 +18,7 @@ export const TIMEFRAME_MS: Record<Timeframe, number> = {
 
 export const BARS_KEPT = 120;
 
+/** Prices are in points. */
 export type Candle = { t: number; o: number; h: number; l: number; c: number };
 export type SymbolMarket = {
   bid: number;
@@ -36,11 +37,16 @@ export function normal(random: Random): number {
   return (sum - 3) * Math.SQRT2;
 }
 
-export function askOf(symbol: string, bid: number): number {
-  return roundPrice(symbol, bid + instrument(symbol).spread * pointSize(symbol));
+/** One random draw per symbol for `tickMarket`. About three in ten ticks leave a price where it was. */
+export function drawShocks(random: Random): number[] {
+  return SYMBOLS.map(() => (random() < 0.3 ? 0 : normal(random)));
 }
 
-const bucket = (time: number, size: number) => Math.floor(time / size) * size;
+export function askOf(symbol: string, bid: number): number {
+  return bid + instrument(symbol).spread;
+}
+
+export const barStart = (time: number, size: number) => Math.floor(time / size) * size;
 
 /**
  * Walks backwards from the current price, in 1-minute bars for the last ten
@@ -49,11 +55,11 @@ const bucket = (time: number, size: number) => Math.floor(time / size) * size;
  */
 function inventPast(symbol: string, bid: number, now: number, random: Random): Candle[] {
   const { dailyMove } = instrument(symbol);
-  const fineFrom = bucket(now - 600 * MINUTE, 15 * MINUTE);
-  const oldest = bucket(now, DAY) - (BARS_KEPT - 1) * DAY;
+  const fineFrom = barStart(now - 600 * MINUTE, 15 * MINUTE);
+  const oldest = barStart(now, DAY) - (BARS_KEPT - 1) * DAY;
   const bars: Candle[] = [];
   let close = bid;
-  let t = bucket(now, MINUTE);
+  let t = barStart(now, MINUTE);
   while (t >= oldest) {
     const size = t >= fineFrom ? MINUTE : 15 * MINUTE;
     const move = dailyMove * Math.sqrt(size / DAY);
@@ -61,10 +67,10 @@ function inventPast(symbol: string, bid: number, now: number, random: Random): C
     const wick = () => random() * move * 0.5;
     bars.push({
       t,
-      o: roundPrice(symbol, open),
-      h: roundPrice(symbol, Math.max(open, close) * (1 + wick())),
-      l: roundPrice(symbol, Math.min(open, close) * (1 - wick())),
-      c: roundPrice(symbol, close),
+      o: Math.round(open),
+      h: Math.round(Math.max(open, close) * (1 + wick())),
+      l: Math.round(Math.min(open, close) * (1 - wick())),
+      c: Math.round(close),
     });
     close = open;
     t -= t > fineFrom ? MINUTE : 15 * MINUTE;
@@ -75,7 +81,7 @@ function inventPast(symbol: string, bid: number, now: number, random: Random): C
 function group(bars: Candle[], size: number): Candle[] {
   const out: Candle[] = [];
   for (const bar of bars) {
-    const t = bucket(bar.t, size);
+    const t = barStart(bar.t, size);
     const last = out[out.length - 1];
     if (last && last.t === t) {
       last.h = Math.max(last.h, bar.h);
@@ -92,7 +98,7 @@ function group(bars: Candle[], size: number): Candle[] {
 export function createMarket(now: number, random: Random, prices: Record<string, number> = {}): Market {
   const market: Market = {};
   for (const symbol of SYMBOLS) {
-    const bid = roundPrice(symbol, prices[symbol] ?? instrument(symbol).startPrice);
+    const bid = prices[symbol] ?? instrument(symbol).startPrice;
     const past = inventPast(symbol, bid, now, random);
     const candles = {} as Record<Timeframe, Candle[]>;
     for (const frame of TIMEFRAMES) {
@@ -105,8 +111,10 @@ export function createMarket(now: number, random: Random, prices: Record<string,
 }
 
 function addToCandles(bars: Candle[], size: number, price: number, now: number): Candle[] {
-  const t = bucket(now, size);
+  const t = barStart(now, size);
   const last = bars[bars.length - 1];
+  // A timeframe that has not been loaded stays empty.
+  if (!last) return bars;
   if (t <= last.t) {
     return [...bars.slice(0, -1), { ...last, h: Math.max(last.h, price), l: Math.min(last.l, price), c: price }];
   }
@@ -116,7 +124,7 @@ function addToCandles(bars: Candle[], size: number, price: number, now: number):
 
 export function setPrice(market: Market, symbol: string, price: number, now: number): Market {
   const old = market[symbol];
-  const bid = Math.max(pointSize(symbol), roundPrice(symbol, price));
+  const bid = Math.max(1, Math.round(price));
   const candles = {} as Record<Timeframe, Candle[]>;
   for (const frame of TIMEFRAMES) {
     candles[frame] = addToCandles(old.candles[frame], TIMEFRAME_MS[frame], bid, now);

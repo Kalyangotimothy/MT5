@@ -1,23 +1,32 @@
+import {
+  formatPrice,
+  formatVolume,
+  instrument,
+  openingPrice,
+  type Side,
+  SYMBOLS,
+  type Timeframe,
+  TIMEFRAMES,
+} from '@practice-terminal/engine';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { openingPrice, type Side } from '../engine/account';
-import { formatPrice, formatVolume } from '../engine/format';
-import { instrument, SYMBOLS } from '../engine/instruments';
-import { TIMEFRAMES, type Timeframe } from '../engine/market';
 import { CandleChart } from '../ui/CandleChart';
-import { IconButton } from '../ui/parts';
+import { Empty, IconButton, ServerStatus } from '../ui/parts';
 import { colors } from '../ui/theme';
 import type { ScreenProps } from './types';
 
 type Props = ScreenProps & { timeframe: Timeframe; setTimeframe: (t: Timeframe) => void };
 
 export function Chart(props: Props) {
-  const { terminal, dispatch, symbol, setSymbol, volume, changeVolume, openOrder, showSheet, timeframe, setTimeframe } = props;
-  const { market, chart } = terminal;
+  const { terminal, shown: market, server, dispatch, symbol, setSymbol, volume, changeVolume, openOrder, showSheet, timeframe, setTimeframe } = props;
+  const { chart } = terminal;
   const [choosing, setChoosing] = useState(false);
   const [crosshair, setCrosshair] = useState(false);
-  const bid = market[symbol].bid;
+  const quote = market?.[symbol];
+  const candles = quote?.candles[timeframe] ?? [];
+  // Today's candle arrives with the prices, the rest of a chart after it.
+  const ready = quote && (!server || candles.length > 1);
 
   const trade = (side: Side) =>
     dispatch({ type: 'open', now: Date.now(), request: { symbol, side, volume, sl: null, tp: null } });
@@ -84,46 +93,53 @@ export function Chart(props: Props) {
         </View>
       )}
 
-      {chart.oneTap && (
+      <ServerStatus server={server} />
+      {chart.oneTap && !server && (
         <View style={styles.oneTap}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Sell ${symbol} at ${formatPrice(symbol, bid)}`}
+            accessibilityLabel={`Sell ${symbol} at ${formatPrice(symbol, terminal.market[symbol].bid)}`}
             onPress={() => trade('sell')}
             style={({ pressed }) => [styles.side, { backgroundColor: colors.down }, pressed && styles.pressed]}
           >
             <Text style={styles.sideName}>SELL</Text>
-            <Text style={styles.sidePrice} numberOfLines={1} adjustsFontSizeToFit>{formatPrice(symbol, bid)}</Text>
+            <Text style={styles.sidePrice} numberOfLines={1} adjustsFontSizeToFit>{formatPrice(symbol, terminal.market[symbol].bid)}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Less volume" onPress={() => changeVolume(-0.01)} style={styles.volumeButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Less volume" onPress={() => changeVolume(-1)} style={styles.volumeButton}>
             <Text style={styles.volumeSign}>−</Text>
           </Pressable>
           <Text style={styles.volume}>{formatVolume(volume)}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="More volume" onPress={() => changeVolume(0.01)} style={styles.volumeButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel="More volume" onPress={() => changeVolume(1)} style={styles.volumeButton}>
             <Text style={styles.volumeSign}>+</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Buy ${symbol} at ${formatPrice(symbol, openingPrice(market, symbol, 'buy'))}`}
+            accessibilityLabel={`Buy ${symbol} at ${formatPrice(symbol, openingPrice(terminal.market, symbol, 'buy'))}`}
             onPress={() => trade('buy')}
             style={({ pressed }) => [styles.side, styles.buySide, pressed && styles.pressed]}
           >
             <Text style={styles.sideName}>BUY</Text>
-            <Text style={styles.sidePrice} numberOfLines={1} adjustsFontSizeToFit>{formatPrice(symbol, openingPrice(market, symbol, 'buy'))}</Text>
+            <Text style={styles.sidePrice} numberOfLines={1} adjustsFontSizeToFit>{formatPrice(symbol, openingPrice(terminal.market, symbol, 'buy'))}</Text>
           </Pressable>
         </View>
       )}
 
       <View style={styles.space}>
-        <CandleChart
-          symbol={symbol}
-          candles={market[symbol].candles[timeframe]}
-          bid={bid}
-          daily={timeframe === 'D1'}
-          showAverage={chart.movingAverage}
-          showRsi={chart.rsi}
-          crosshair={crosshair}
-        />
+        {ready ? (
+          <CandleChart
+            symbol={symbol}
+            candles={candles}
+            bid={quote.bid}
+            daily={timeframe === 'D1'}
+            showAverage={chart.movingAverage}
+            showRsi={chart.rsi}
+            crosshair={crosshair}
+          />
+        ) : (
+          <View style={styles.loading}>
+            <Empty>{server?.status === 'offline' ? 'The chart appears when the server is back.' : 'Loading candles'}</Empty>
+          </View>
+        )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${symbol}, change symbol`}
@@ -163,6 +179,7 @@ const styles = StyleSheet.create({
   volumeButton: { width: 42, height: 52, alignItems: 'center', justifyContent: 'center' },
   volumeSign: { fontSize: 22, color: colors.ink },
   volume: { width: 48, fontSize: 16, fontWeight: '600', color: colors.ink, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   symbol: { position: 'absolute', left: 8, top: 6 },
   symbolText: { fontSize: 13, lineHeight: 18, color: colors.inkSoft },
   symbolName: { fontWeight: '700', color: colors.up },

@@ -1,13 +1,20 @@
+import {
+  closingPrice,
+  formatMoney,
+  formatPrice,
+  formatVolume,
+  profitOf,
+  summarize,
+} from '@practice-terminal/engine';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { closingPrice, profitOf, summarize } from '../engine/account';
-import { formatMoney, formatPrice, formatVolume } from '../engine/format';
+import { PAUSED } from '../state/terminal';
 import { Button, Empty, IconButton, SummaryRow } from '../ui/parts';
 import { colors, signColor, text } from '../ui/theme';
 import type { ScreenProps } from './types';
 
-export function Trade({ terminal, dispatch, openChart, openOrder }: ScreenProps) {
+export function Trade({ terminal, server, dispatch, openChart, openOrder }: ScreenProps) {
   const { account, market } = terminal;
   const [openTicket, setOpenTicket] = useState<number | null>(null);
   const s = summarize(account, market);
@@ -25,13 +32,14 @@ export function Trade({ terminal, dispatch, openChart, openOrder }: ScreenProps)
         </View>
         <IconButton icon="plus" label="New order" onPress={() => openOrder()} color={colors.up} />
       </View>
+      {server && <Text style={styles.paused}>{PAUSED}</Text>}
       <ScrollView>
         <View style={styles.summary}>
           <SummaryRow name="Balance" value={formatMoney(s.balance)} />
           <SummaryRow name="Equity" value={formatMoney(s.equity)} />
           <SummaryRow name="Margin" value={formatMoney(s.margin)} />
           <SummaryRow name="Free margin" value={formatMoney(s.freeMargin)} />
-          <SummaryRow name="Margin level (%)" value={s.marginLevel === null ? '–' : formatMoney(s.marginLevel)} />
+          <SummaryRow name="Margin level (%)" value={s.marginLevel === null ? '–' : formatMoney(s.marginLevel * 100)} />
         </View>
 
         <Text accessibilityRole="header" style={styles.section}>
@@ -116,6 +124,7 @@ const styles = StyleSheet.create({
   headerSpace: { width: 44 },
   headerText: { flex: 1, alignItems: 'center' },
   total: { fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  paused: { paddingVertical: 9, paddingHorizontal: 16, fontSize: 13, lineHeight: 18, color: colors.ink, backgroundColor: colors.sunken },
   summary: { paddingVertical: 12, paddingHorizontal: 16, gap: 7 },
   section: { paddingVertical: 9, paddingHorizontal: 16, fontSize: 13, fontWeight: '700', color: '#4a5361', backgroundColor: colors.sunken },
   item: { borderBottomWidth: 1, borderBottomColor: colors.line },
